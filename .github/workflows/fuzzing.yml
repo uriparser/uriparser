@@ -20,7 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         fuzzer_name:
-          - uri_dissect_query_malloc_fuzzer
+        # This fuzzer's curpus download started failing, please see issue
+        # https://github.com/google/oss-fuzz/issues/16745 for details.
+        # - uri_dissect_query_malloc_fuzzer
           - uri_dissect_query_mallocw_fuzzer
           - uri_free_fuzzer
           - uri_freew_fuzzer
