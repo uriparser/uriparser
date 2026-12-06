@@ -254,10 +254,8 @@ static int URI_FUNC(RemoveBaseUriImpl)(URI_TYPE(Uri) * dest,
                             while ((sourceSeg != NULL) && (baseSeg != NULL)
                                     && URI_FUNC(RangeEquals)(
                                             &sourceSeg->text, &baseSeg->text)
-                                    && !((sourceSeg->text.first
-                                                 == sourceSeg->text.afterLast)
-                                            && ((sourceSeg->next == NULL)
-                                                    != (baseSeg->next == NULL)))) {
+                                    && ((sourceSeg->next == NULL)
+                                            == (baseSeg->next == NULL))) {
                                 /* clang-format off */
     /* [23/50]             A.path++; */
                                 /* clang-format on */
