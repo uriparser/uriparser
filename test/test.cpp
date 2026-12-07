@@ -2372,6 +2372,32 @@ TEST(UriSuite, TestRangeComparisonRemoveBaseUriIssue19) {
             "//example/x/abc", "http://example/x/abc", "http://example2/x/y/z");
 }
 
+TEST(UriSuite, TestRemoveBaseUriComparesUserInfoAndPort) {
+    // Differing port
+    testRemoveBaseUriHelper("//example.com:8080/a/b", "http://example.com:8080/a/b",
+            "http://example.com:80/a/c");
+    testRemoveBaseUriHelper(
+            "//example.com:8080/a", "http://example.com:8080/a", "http://example.com/a");
+    testRemoveBaseUriHelper(
+            "//example.com/a", "http://example.com/a", "http://example.com:8080/a");
+    testRemoveBaseUriHelper("//127.0.0.1:8080/a/b", "http://127.0.0.1:8080/a/b",
+            "http://127.0.0.1:80/a/c");
+    testRemoveBaseUriHelper("//[0000:0000:0000:0000:0000:0000:0000:0001]:8080/a/b",
+            "http://[::1]:8080/a/b", "http://[::1]:80/a/c");
+
+    // Differing userinfo
+    testRemoveBaseUriHelper("//alice@example.com/a/b", "http://alice@example.com/a/b",
+            "http://bob@example.com/a/c");
+    testRemoveBaseUriHelper("//alice@example.com/a/b", "http://alice@example.com/a/b",
+            "http://example.com/a/c");
+    testRemoveBaseUriHelper("//example.com/a/b", "http://example.com/a/b",
+            "http://alice@example.com/a/c");
+
+    // Same userinfo and port still shorten
+    testRemoveBaseUriHelper("b", "http://alice@example.com:8080/a/b",
+            "http://alice@example.com:8080/a/c");
+}
+
 TEST(ErrorPosSuite, TestErrorPosIPvFuture) {
     UriUriA uri;
     const char * errorPos;
