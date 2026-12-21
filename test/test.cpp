@@ -2372,6 +2372,20 @@ TEST(UriSuite, TestRangeComparisonRemoveBaseUriIssue19) {
             "//example/x/abc", "http://example/x/abc", "http://example2/x/y/z");
 }
 
+TEST(UriSuite, TestRemoveBaseUriLeafOfBaseIsNotDirectoryOfSource) {
+    // The last segment of the base is not part of the common prefix
+    // (RFC 3986 section 5.2.3), so a same-named directory in the source
+    // must not be swallowed.
+    testRemoveBaseUriHelper("a/b", "http://example.com/a/b", "http://example.com/a");
+    testRemoveBaseUriHelper("a/b", "http://example.com/x/a/b", "http://example.com/x/a");
+    testRemoveBaseUriHelper("../a", "http://example.com/a", "http://example.com/a/b");
+    testRemoveBaseUriHelper("../../a", "http://example.com/a", "http://example.com/a/b/c");
+
+    // Unchanged behavior
+    testRemoveBaseUriHelper("", "http://example.com/a/b", "http://example.com/a/b");
+    testRemoveBaseUriHelper("b", "http://example.com/a/b", "http://example.com/a/");
+}
+
 TEST(ErrorPosSuite, TestErrorPosIPvFuture) {
     UriUriA uri;
     const char * errorPos;
