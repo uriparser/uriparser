@@ -397,6 +397,29 @@ static int URI_FUNC(RemoveBaseUriImpl)(URI_TYPE(Uri) * dest,
             }
         }
     }
+
+    /* A shortened URI is only useful if it resolves back to the source.
+     * Dropping the scheme, the authority or the leading slash can move the
+     * reference somewhere else, so in that case the source is kept as it is. */
+    {
+        URI_TYPE(Uri) resolved;
+
+        if (URI_FUNC(AddBaseUriExMm)(&resolved, dest, absBase,
+                URI_RESOLVE_STRICTLY, memory) == URI_SUCCESS) {
+            UriBool same = URI_FUNC(EqualsUri)(&resolved, absSource);
+
+            URI_FUNC(FreeUriMembersMm)(&resolved, memory);
+
+            if (same != URI_TRUE) {
+                URI_FUNC(ResetUri)(dest);
+
+                if (URI_FUNC(CopyUriMm)(dest, absSource, memory) != URI_SUCCESS) {
+                    return URI_ERROR_MALLOC;
+                }
+            }
+        }
+    }
+
     return URI_SUCCESS;
 }
 
