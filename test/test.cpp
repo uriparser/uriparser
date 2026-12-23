@@ -2340,6 +2340,18 @@ void testRemoveBaseUriHelper(
 }
 }  // namespace
 
+TEST(UriSuite, TestRemoveBaseUriKeepsReferencesThatWouldResolveElsewhere) {
+    // "g" against a base with an authority resolves under the base path,
+    // not to "http:g", so the scheme cannot be dropped here.
+    testRemoveBaseUriHelper("http:g", "http:g", "http://a/b/c/d;p?q");
+    // An absolute path cannot lose its leading slash against a base that has
+    // no authority: "a/b/g" would resolve to "urn:a/b/g".
+    testRemoveBaseUriHelper("urn:/a/b/g", "urn:/a/b/g", "urn:x:y");
+    // An empty path cannot become an empty reference, which resolves to the
+    // base itself.
+    testRemoveBaseUriHelper("urn:", "urn:", "urn:x:y");
+}
+
 TEST(UriSuite, TestRangeComparisonRemoveBaseUriIssue19) {
     // scheme
     testRemoveBaseUriHelper(
