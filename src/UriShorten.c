@@ -90,6 +90,16 @@ static URI_INLINE UriBool URI_FUNC(AppendSegment)(URI_TYPE(Uri) * uri,
 
 static URI_INLINE UriBool URI_FUNC(EqualsAuthority)(
         const URI_TYPE(Uri) * first, const URI_TYPE(Uri) * second) {
+    /* userInfo */
+    if (!URI_FUNC(RangeEquals)(&first->userInfo, &second->userInfo)) {
+        return URI_FALSE;
+    }
+
+    /* portText */
+    if (!URI_FUNC(RangeEquals)(&first->portText, &second->portText)) {
+        return URI_FALSE;
+    }
+
     /* IPv4 */
     if (first->hostData.ip4 != NULL) {
         return ((second->hostData.ip4 != NULL)
