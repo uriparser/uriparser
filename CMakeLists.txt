@@ -594,6 +594,8 @@ uriparser_install(
 uriparser_install(
     EXPORT
         uriparser
+    FILE
+        uriparser-targets.cmake
     DESTINATION
         ${CMAKE_INSTALL_LIBDIR}/cmake/uriparser-${PROJECT_VERSION}/
     NAMESPACE
