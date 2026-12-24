@@ -39,7 +39,7 @@ if(NOT _uriparser_config_included)
     set(_uriparser_config_included TRUE)
 
 
-include("${CMAKE_CURRENT_LIST_DIR}/uriparser.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/uriparser-targets.cmake")
 
 @PACKAGE_INIT@
 
