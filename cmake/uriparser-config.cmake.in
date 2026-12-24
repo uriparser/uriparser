@@ -34,11 +34,6 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
 # OF THE POSSIBILITY OF SUCH DAMAGE.
 #
-if(NOT _uriparser_config_included)
-    # Protect against multiple inclusion
-    set(_uriparser_config_included TRUE)
-
-
 include("${CMAKE_CURRENT_LIST_DIR}/uriparser-targets.cmake")
 
 @PACKAGE_INIT@
@@ -52,6 +47,3 @@ endmacro()
 _register_component(char @URIPARSER_BUILD_CHAR@)
 _register_component(wchar_t @URIPARSER_BUILD_WCHAR_T@)
 check_required_components(uriparser)
-
-
-endif(NOT _uriparser_config_included)
