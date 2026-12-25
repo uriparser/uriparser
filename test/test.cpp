@@ -2016,6 +2016,25 @@ TEST(UriSuite, TestQueryCompositionMathCalc) {
                     + FACTOR * strlen(second.key) + 1 + FACTOR * strlen(second.value));
 }
 
+TEST(UriSuite, TestQueryCompositionCharsRequiredOverflow) {
+    const size_t keyLen = 1U << 20;
+    unique_ptr<char[]> key(new char[keyLen + 1]);
+    memset(key.get(), 'a', keyLen);
+    key[keyLen] = '\0';
+
+    const size_t itemCount = 350;
+    UriQueryListA items[itemCount];
+    for (size_t i = 0; i < itemCount; i++) {
+        items[i].key = key.get();
+        items[i].value = NULL;
+        items[i].next = (i + 1 < itemCount) ? &items[i + 1] : NULL;
+    }
+
+    int charsRequired = 0;
+    ASSERT_EQ(uriComposeQueryCharsRequiredA(&items[0], &charsRequired),
+            URI_ERROR_OUTPUT_TOO_LARGE);
+}
+
 TEST(UriSuite, TestQueryCompositionMathWriteGoogleAutofuzz113244572) {
     UriQueryListA second = {/*.key =*/"\x11", /*.value =*/NULL, /*.next =*/NULL};
     UriQueryListA first = {/*.key =*/"\x01", /*.value =*/"\x02", /*.next =*/&second};

@@ -218,8 +218,13 @@ int URI_FUNC(ComposeQueryEngine)(URI_CHAR * dest, const URI_TYPE(QueryList) * qu
                 return URI_ERROR_OUTPUT_TOO_LARGE;
             }
 
-            (*charsRequired) +=
+            const int itemRequiredChars =
                     ampersandLen + keyRequiredChars + equalSignLen + valueRequiredChars;
+            if (*charsRequired > INT_MAX - itemRequiredChars) {
+                return URI_ERROR_OUTPUT_TOO_LARGE;
+            }
+
+            (*charsRequired) += itemRequiredChars;
 
             if (firstItem == URI_TRUE) {
                 ampersandLen = 1;
