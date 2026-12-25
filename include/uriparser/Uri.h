@@ -550,7 +550,9 @@ URI_PUBLIC int URI_FUNC(AddBaseUriExMm)(URI_TYPE(Uri) * absoluteDest,
  * absolute %URI and a given base %URI. The resulting %URI is going to be
  * relative if the absolute %URI and base %UI share both scheme and authority.
  * If that is not the case, the result will still be
- * an absolute URI (with scheme part if necessary).
+ * an absolute URI (with scheme part if necessary). The result also stays
+ * absolute when no relative form of the source would resolve back to it
+ * against the given base.
  * Uses default libc-based memory manager.
  * NOTE: On success you have to call uriFreeUriMembersA on
  * \p dest manually later.
@@ -576,7 +578,9 @@ URI_PUBLIC int URI_FUNC(RemoveBaseUri)(URI_TYPE(Uri) * dest,
  * absolute %URI and a given base %URI. The resulting %URI is going to be
  * relative if the absolute %URI and base %UI share both scheme and authority.
  * If that is not the case, the result will still be
- * an absolute URI (with scheme part if necessary).
+ * an absolute URI (with scheme part if necessary). The result also stays
+ * absolute when no relative form of the source would resolve back to it
+ * against the given base.
  * NOTE: On success you have to call uriFreeUriMembersMmA on
  * \p dest manually later.
  *
