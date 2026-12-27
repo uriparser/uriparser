@@ -74,20 +74,37 @@ static URI_INLINE int URI_FUNC(FilenameToUriString)(
     URI_CHAR * output = uriString;
     UriBool absolute;
     UriBool is_windows_network;
+    UriBool is_windows_extended_unc = URI_FALSE;
 
     if ((filename == NULL) || (uriString == NULL)) {
         return URI_ERROR_NULL;
     }
 
-    is_windows_network = (filename[0] == _UT('\\')) && (filename[1] == _UT('\\'));
-    absolute = fromUnix ? (filename[0] == _UT('/'))
-                        : (((filename[0] != _UT('\0')) && (filename[1] == _UT(':')))
+    /* Windows extended-length paths: "\\?\C:\dir" is "C:\dir"
+     * and "\\?\UNC\server\share" is "\\server\share" */
+    if (!fromUnix && (filename[0] == _UT('\\')) && (filename[1] == _UT('\\'))
+            && (filename[2] == _UT('?')) && (filename[3] == _UT('\\'))) {
+        if (URI_STRNCMP(filename + 4, _UT("UNC\\"), URI_STRLEN(_UT("UNC\\"))) == 0) {
+            is_windows_extended_unc = URI_TRUE;
+            input = filename + 4 + URI_STRLEN(_UT("UNC\\"));
+            firstSegment = URI_FALSE; /* the server name is escaped like after "\\" */
+        } else {
+            input = filename + 4;
+        }
+        afterLastSep = input;
+    }
+
+    is_windows_network = is_windows_extended_unc
+                         || ((input[0] == _UT('\\')) && (input[1] == _UT('\\')));
+    absolute = fromUnix ? (input[0] == _UT('/'))
+                        : (((input[0] != _UT('\0')) && (input[1] == _UT(':')))
                                   || is_windows_network);
 
     if (absolute) {
-        const URI_CHAR * const prefix = fromUnix             ? _UT("file://")
-                                        : is_windows_network ? _UT("file:")
-                                                             : _UT("file:///");
+        const URI_CHAR * const prefix = fromUnix                  ? _UT("file://")
+                                        : is_windows_extended_unc ? _UT("file://")
+                                        : is_windows_network      ? _UT("file:")
+                                                                  : _UT("file:///");
         const size_t prefixLen = URI_STRLEN(prefix);
 
         // Detect and avoid integer overflow

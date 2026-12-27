@@ -1809,6 +1809,26 @@ TEST(UriSuite, TestFilenameUriConversion) {
             L"file://Server01/user/docs/Letter.txt", FOR_WINDOWS);
 }
 
+namespace {
+void testWindowsFilenameToUriStringHelper(
+        const wchar_t * filename, const wchar_t * expectedUriString) {
+    const size_t uriBufferLen = 8 + 3 * wcslen(filename) + 1;
+    wchar_t * uriBuffer = new wchar_t[uriBufferLen];
+    ASSERT_EQ(uriWindowsFilenameToUriStringW(filename, uriBuffer), URI_SUCCESS);
+    EXPECT_STREQ(uriBuffer, expectedUriString);
+    delete[] uriBuffer;
+}
+}  // namespace
+
+TEST(UriSuite, TestWindowsExtendedLengthFilenameToUri) {
+    // https://github.com/uriparser/uriparser/issues/25
+    testWindowsFilenameToUriStringHelper(L"\\\\?\\c:\\windows", L"file:///c:/windows");
+    testWindowsFilenameToUriStringHelper(L"\\\\?\\E:\\Documents and Settings",
+            L"file:///E:/Documents%20and%20Settings");
+    testWindowsFilenameToUriStringHelper(L"\\\\?\\UNC\\Server01\\user\\docs\\Letter.txt",
+            L"file://Server01/user/docs/Letter.txt");
+}
+
 TEST(UriSuite, TestCrashFreeUriMembersBug20080116) {
     // Testcase by Adrian Manrique
     UriParserStateA state;
