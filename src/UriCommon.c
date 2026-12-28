@@ -314,22 +314,11 @@ UriBool URI_FUNC(RemoveDotSegmentsEx)(URI_TYPE(Uri) * uri, UriBool relative,
                                 URI_TYPE(PathSegment) * const segment = memory->calloc(
                                         memory, 1, sizeof(URI_TYPE(PathSegment)));
                                 if (segment == NULL) {
-                                    if (pathOwned
-                                            && (walker->text.first
-                                                    != walker->text.afterLast)) {
-                                        memory->free(
-                                                memory, (URI_CHAR *)walker->text.first);
-                                    }
-                                    memory->free(memory, walker);
-
-                                    if (pathOwned
-                                            && (prev->text.first
-                                                    != prev->text.afterLast)) {
-                                        memory->free(
-                                                memory, (URI_CHAR *)prev->text.first);
-                                    }
-                                    memory->free(memory, prev);
-
+                                    /* prevPrev->next was already moved to
+                                     * walker->next above. Put the original
+                                     * chain back so pathHead/pathTail stay
+                                     * valid for the caller to inspect or free. */
+                                    prevPrev->next = prev;
                                     return URI_FALSE; /* Raises malloc error */
                                 }
                                 segment->text.first = URI_FUNC(SafeToPointTo);
