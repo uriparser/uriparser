@@ -23,6 +23,7 @@
 
 #include <cassert>
 #include <cerrno>
+#include <cstdlib>  // malloc, realloc, free
 #include <cstring>  // memcpy
 #include <limits.h>
 #include <gtest/gtest.h>
@@ -558,4 +559,72 @@ TEST(FailingMemoryManagerSuite, RemoveBaseUriMm) {
 
     uriFreeUriMembersA(&absoluteSource);
     uriFreeUriMembersA(&absoluteBase);
+}
+
+namespace {
+
+static void * mallocOnlyMalloc(UriMemoryManager * memory, size_t size) {
+    (void)memory;
+    return malloc(size);
+}
+
+static void * mallocOnlyCalloc(UriMemoryManager * memory, size_t nmemb, size_t size) {
+    (void)memory;
+    (void)nmemb;
+    (void)size;
+    errno = ENOMEM;
+    return NULL;
+}
+
+static void * mallocOnlyRealloc(UriMemoryManager * memory, void * ptr, size_t size) {
+    (void)memory;
+    return realloc(ptr, size);
+}
+
+static void * mallocOnlyReallocarray(
+        UriMemoryManager * memory, void * ptr, size_t nmemb, size_t size) {
+    (void)memory;
+    return uriEmulateReallocarray(&defaultMemoryManager, ptr, nmemb, size);
+}
+
+static void mallocOnlyFree(UriMemoryManager * memory, void * ptr) {
+    (void)memory;
+    free(ptr);
+}
+
+}  // namespace
+
+TEST(FailingMemoryManagerSuite, NormalizeSyntaxPathKeepsTailAfterCallocFailure) {
+    UriUriA uri = parse("http://example.org/a/b/c/..");
+    UriMemoryManager memory;
+    UriPathSegmentA * walker;
+    int segmentCount = 0;
+
+    ASSERT_EQ(uriMakeOwnerA(&uri), URI_SUCCESS);
+
+    memory.malloc = mallocOnlyMalloc;
+    memory.calloc = mallocOnlyCalloc;
+    memory.realloc = mallocOnlyRealloc;
+    memory.reallocarray = mallocOnlyReallocarray;
+    memory.free = mallocOnlyFree;
+    memory.userData = NULL;
+
+    ASSERT_EQ(
+            uriNormalizeSyntaxExMmA(&uri, URI_NORMALIZE_PATH, &memory), URI_ERROR_MALLOC);
+
+    ASSERT_NE(uri.pathHead, (UriPathSegmentA *)NULL);
+    ASSERT_NE(uri.pathTail, (UriPathSegmentA *)NULL);
+
+    walker = uri.pathHead;
+    while (walker != NULL) {
+        segmentCount++;
+        if (walker->next == NULL) {
+            EXPECT_EQ(walker, uri.pathTail);
+        }
+        walker = walker->next;
+    }
+    EXPECT_EQ(segmentCount, 4);
+    EXPECT_EQ(uri.pathTail->next, (UriPathSegmentA *)NULL);
+
+    uriFreeUriMembersA(&uri);
 }
