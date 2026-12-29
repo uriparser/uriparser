@@ -93,6 +93,8 @@ static void URI_FUNC(FixPercentEncodingEngine)(const URI_CHAR * inFirst,
 
 static UriBool URI_FUNC(ContainsUppercaseLetters)(
         const URI_CHAR * first, const URI_CHAR * afterLast);
+static UriBool URI_FUNC(ContainsUppercaseLettersExceptPercentEncoding)(
+        const URI_CHAR * first, const URI_CHAR * afterLast);
 static UriBool URI_FUNC(ContainsUglyPercentEncoding)(
         const URI_CHAR * first, const URI_CHAR * afterLast);
 
@@ -182,6 +184,26 @@ static URI_INLINE UriBool URI_FUNC(ContainsUppercaseLetters)(
             /* 6.2.2.1 Case Normalization: uppercase letters in scheme or host */
             if ((*i >= _UT('A')) && (*i <= _UT('Z'))) {
                 return URI_TRUE;
+            }
+        }
+    }
+    return URI_FALSE;
+}
+
+static URI_INLINE UriBool URI_FUNC(ContainsUppercaseLettersExceptPercentEncoding)(
+        const URI_CHAR * first, const URI_CHAR * afterLast) {
+    if ((first != NULL) && (afterLast != NULL) && (afterLast > first)) {
+        const URI_CHAR * i = first;
+        for (; i < afterLast; i++) {
+            if ((*i >= _UT('A')) && (*i <= _UT('Z'))) {
+                return URI_TRUE;
+            } else if (*i == _UT('%')) {
+                /* 6.2.2.1 Case Normalization: *
+                 * uppercase percent-encodings are normalized already */
+                if (i + 3 >= afterLast) {
+                    return URI_FALSE;
+                }
+                i += 2;
             }
         }
     }
@@ -603,8 +625,9 @@ static URI_INLINE int URI_FUNC(NormalizeSyntaxEngine)(URI_TYPE(Uri) * uri,
     if (outMask != NULL) {
         const UriBool normalizeScheme = URI_FUNC(ContainsUppercaseLetters)(
                 uri->scheme.first, uri->scheme.afterLast);
-        const UriBool normalizeHostCase = URI_FUNC(ContainsUppercaseLetters)(
-                uri->hostText.first, uri->hostText.afterLast);
+        const UriBool normalizeHostCase =
+                URI_FUNC(ContainsUppercaseLettersExceptPercentEncoding)(
+                        uri->hostText.first, uri->hostText.afterLast);
         if (normalizeScheme) {
             *outMask |= URI_NORMALIZE_SCHEME;
         }

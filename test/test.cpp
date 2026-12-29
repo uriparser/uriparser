@@ -1505,6 +1505,16 @@ TEST(UriSuite, TestNormalizeSyntaxMaskRequired) {
             testNormalizeMaskHelper(L"http://localhost/#AB%43", URI_NORMALIZE_FRAGMENT));
 }
 
+TEST(UriSuite, TestNormalizeSyntaxMaskRequiredHostPercentEncoding) {
+    // Uppercase percent-encodings are the normalized form
+    EXPECT_TRUE(testNormalizeMaskHelper(L"http://%C3%A4.example/", URI_NORMALIZED));
+    EXPECT_TRUE(testNormalizeMaskHelper(L"http://example%2F/", URI_NORMALIZED));
+
+    EXPECT_TRUE(testNormalizeMaskHelper(L"http://%c3%a4.example/", URI_NORMALIZE_HOST));
+    EXPECT_TRUE(testNormalizeMaskHelper(L"http://%C3%A4.Example/", URI_NORMALIZE_HOST));
+    EXPECT_TRUE(testNormalizeMaskHelper(L"http://%41.example/", URI_NORMALIZE_HOST));
+}
+
 TEST(UriSuite, TestNormalizeSyntaxMaskRequiredPort) {
     EXPECT_TRUE(testNormalizeMaskHelper(L"https://localhost:443/", URI_NORMALIZED));
     EXPECT_TRUE(testNormalizeMaskHelper(L"https://localhost:0/", URI_NORMALIZED));
