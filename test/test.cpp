@@ -1807,6 +1807,30 @@ TEST(UriSuite, TestFilenameUriConversion) {
 
     testFilenameUriConversionHelper(L"\\\\Server01\\user\\docs\\Letter.txt",
             L"file://Server01/user/docs/Letter.txt", FOR_WINDOWS);
+
+    // The scheme is case-insensitive, and a "localhost" authority is
+    // equivalent to an empty authority (RFC 8089).
+    testFilenameUriConversionHelper(
+            L"/bin/bash", L"FILE:///bin/bash", FOR_UNIX, L"file:///bin/bash");
+    testFilenameUriConversionHelper(L"/bin/bash", L"file://localhost/bin/bash",
+            FOR_UNIX, L"file:///bin/bash");
+    testFilenameUriConversionHelper(L"/bin/bash", L"File://LOCALHOST/bin/bash",
+            FOR_UNIX, L"file:///bin/bash");
+    testFilenameUriConversionHelper(
+            L"/", L"file://localhost/", FOR_UNIX, L"file:///");
+    testFilenameUriConversionHelper(L"", L"file://localhost", FOR_UNIX, L"");
+    testFilenameUriConversionHelper(L"localhostfoo/share/file.txt",
+            L"file://localhostfoo/share/file.txt", FOR_UNIX,
+            L"localhostfoo/share/file.txt");
+
+    testFilenameUriConversionHelper(L"E:\\Documents and Settings",
+            L"file://localhost/E:/Documents%20and%20Settings", FOR_WINDOWS,
+            L"file:///E:/Documents%20and%20Settings");
+    testFilenameUriConversionHelper(L"c:\\path\\to\\file.txt",
+            L"FILE:///c:/path/to/file.txt", FOR_WINDOWS,
+            L"file:///c:/path/to/file.txt");
+    testFilenameUriConversionHelper(L"", L"file://localhost/", FOR_WINDOWS, L"");
+    testFilenameUriConversionHelper(L"", L"file://localhost", FOR_WINDOWS, L"");
 }
 
 TEST(UriSuite, TestCrashFreeUriMembersBug20080116) {
