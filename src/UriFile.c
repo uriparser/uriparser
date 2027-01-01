@@ -145,51 +145,83 @@ static URI_INLINE int URI_FUNC(FilenameToUriString)(
     return URI_SUCCESS;
 }
 
+/* The prefix must be lowercase ASCII; matching is case-insensitive, as
+ * scheme and host names are. */
+static URI_INLINE UriBool URI_FUNC(HasCaseInsensitivePrefix)(
+        const URI_CHAR * string, const URI_CHAR * lowercasePrefix) {
+    size_t i;
+    for (i = 0; lowercasePrefix[i] != _UT('\0'); i++) {
+        URI_CHAR c = string[i];
+        if ((c >= _UT('A')) && (c <= _UT('Z'))) {
+            c = (URI_CHAR)(c - _UT('A') + _UT('a'));
+        }
+        if (c != lowercasePrefix[i]) {
+            return URI_FALSE;
+        }
+    }
+    return URI_TRUE;
+}
+
 static URI_INLINE int URI_FUNC(UriStringToFilename)(
         const URI_CHAR * uriString, URI_CHAR * filename, UriBool toUnix) {
     if ((uriString == NULL) || (filename == NULL)) {
         return URI_ERROR_NULL;
     }
 
+    const size_t schemeLen = URI_STRLEN(_UT("file:"));
     const UriBool file_unknown_slashes =
-            URI_STRNCMP(uriString, _UT("file:"), URI_STRLEN(_UT("file:"))) == 0;
+            URI_FUNC(HasCaseInsensitivePrefix)(uriString, _UT("file:"));
     const UriBool file_one_or_more_slashes =
-            file_unknown_slashes
-            && (URI_STRNCMP(uriString, _UT("file:/"), URI_STRLEN(_UT("file:/"))) == 0);
+            file_unknown_slashes && (uriString[schemeLen] == _UT('/'));
     const UriBool file_two_or_more_slashes =
-            file_one_or_more_slashes
-            && (URI_STRNCMP(uriString, _UT("file://"), URI_STRLEN(_UT("file://"))) == 0);
+            file_one_or_more_slashes && (uriString[schemeLen + 1] == _UT('/'));
     const UriBool file_three_or_more_slashes =
-            file_two_or_more_slashes
-            && (URI_STRNCMP(uriString, _UT("file:///"), URI_STRLEN(_UT("file:///")))
-                    == 0);
+            file_two_or_more_slashes && (uriString[schemeLen + 2] == _UT('/'));
+    /* A "localhost" authority is equivalent to an empty authority, e.g.
+     * file://localhost/bin/bash is file:///bin/bash (RFC 8089). */
+    const size_t localhostEnd = schemeLen + 2 + URI_STRLEN(_UT("localhost"));
+    const UriBool localhost_authority =
+            file_two_or_more_slashes && !file_three_or_more_slashes
+            && URI_FUNC(HasCaseInsensitivePrefix)(uriString + schemeLen + 2,
+                    _UT("localhost"))
+            && ((uriString[localhostEnd] == _UT('/'))
+                    || (uriString[localhostEnd] == _UT('\0')));
 
-    const size_t charsToSkip =
-            file_two_or_more_slashes
-                    ? file_three_or_more_slashes
-                              ? toUnix
-                                        /* file:///bin/bash */
-                                        ? URI_STRLEN(_UT("file://"))
-                                        /* file:///E:/Documents%20and%20Settings */
-                                        : URI_STRLEN(_UT("file:///"))
-                              /* file://Server01/Letter.txt */
-                              : URI_STRLEN(_UT("file://"))
-                    : ((file_one_or_more_slashes && toUnix)
-                                      /* file:/bin/bash */
-                                      /* https://tools.ietf.org/html/rfc8089#appendix-B */
-                                      ? URI_STRLEN(_UT("file:"))
-                                      : ((!toUnix && file_unknown_slashes
-                                                 && !file_one_or_more_slashes)
-                                                        /* file:c:/path/to/file */
-                                                        /* https://tools.ietf.org/html/rfc8089#appendix-E.2
-                                                         */
-                                                        ? URI_STRLEN(_UT("file:"))
-                                                        : 0));
+    size_t charsToSkip;
+    if (localhost_authority) {
+        /* file://localhost/bin/bash */
+        /* file://localhost/E:/Documents */
+        charsToSkip = localhostEnd;
+        if (!toUnix && (uriString[localhostEnd] == _UT('/'))) {
+            charsToSkip += 1;
+        }
+    } else if (file_two_or_more_slashes) {
+        if (file_three_or_more_slashes) {
+            /* file:///bin/bash */
+            /* file:///E:/Documents%20and%20Settings */
+            charsToSkip = toUnix ? URI_STRLEN(_UT("file://"))
+                                 : URI_STRLEN(_UT("file:///"));
+        } else {
+            /* file://Server01/Letter.txt */
+            charsToSkip = URI_STRLEN(_UT("file://"));
+        }
+    } else if (file_one_or_more_slashes && toUnix) {
+        /* file:/bin/bash */
+        /* https://tools.ietf.org/html/rfc8089#appendix-B */
+        charsToSkip = URI_STRLEN(_UT("file:"));
+    } else if (!toUnix && file_unknown_slashes && !file_one_or_more_slashes) {
+        /* file:c:/path/to/file */
+        /* https://tools.ietf.org/html/rfc8089#appendix-E.2 */
+        charsToSkip = URI_STRLEN(_UT("file:"));
+    } else {
+        charsToSkip = 0;
+    }
     const size_t charsToCopy = URI_STRLEN(uriString + charsToSkip) + 1;
 
     const UriBool is_windows_network_with_authority = (toUnix == URI_FALSE)
                                                       && file_two_or_more_slashes
-                                                      && !file_three_or_more_slashes;
+                                                      && !file_three_or_more_slashes
+                                                      && !localhost_authority;
 
     URI_CHAR * const unescape_target =
             is_windows_network_with_authority ? (filename + 2) : filename;
